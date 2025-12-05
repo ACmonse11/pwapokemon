@@ -1,14 +1,9 @@
 pipeline {
-    agent any
 
-    tools {
-        nodejs 'node18'
-    }
+    agent none
 
     environment {
         VITE_POKEAPI_URL   = "https://pokeapi.co/api/v2"
-        REGISTRY           = "docker.io/mikemazun"
-        IMAGE              = "pokeapi-frontend"
 
         RENDER_API_KEY     = credentials('render-api-key')
         RENDER_SERVICE_ID  = "srv-d4oi4gre5dus73c94670"
@@ -17,12 +12,19 @@ pipeline {
     stages {
 
         stage('Checkout') {
+            agent any
             steps {
                 checkout scm
             }
         }
 
         stage('Install & Build') {
+            agent {
+                docker {
+                    image 'node:18'
+                    args '-u root:root'
+                }
+            }
             steps {
                 sh "npm install"
                 sh "npm run build"
@@ -30,6 +32,7 @@ pipeline {
         }
 
         stage('Trigger Render Deploy') {
+            agent any
             steps {
                 sh """
                     curl -X POST \
